@@ -126,10 +126,34 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
 
 
 /* v3.3: restoration of full phrase curriculum and searchable catalog */
-.restoredStages{padding:12px 13px;margin-top:11px;border:1px solid #c4dbe1;border-radius:13px;background:#f3fafb;color:#23485a;font-size:13px}
-.stageCheckGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:9px}
-.stageCheckGrid label{display:flex;gap:7px;align-items:center;font-size:14px}
-.stageCheckGrid input{width:18px;height:18px;accent-color:#128077}
+/* Today's Recall: fixed set of four independent stage controls. */
+.todayHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.todayHead .sectionTitle{margin:0 2px;font-size:14px;letter-spacing:.02em;color:#193e51}
+.catalogShortcut{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:none;border:0;font-weight:700;color:#116c66;font-size:14px;min-height:44px;padding:0 5px;margin:-8px -3px -8px 0}
+.catalogShortcut svg{width:17px;height:17px}
+.catalogShortcut:active{color:#10473e}
+.stageHelp{font-size:12px;color:#537080}
+.stageCheckGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.stageCheckGrid label{position:relative;display:block;cursor:pointer;touch-action:manipulation}
+.stageCheckGrid input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.stageCheckGrid span{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 5px;padding:10px 12px;border:1px solid #c1d5dd;border-radius:13px;color:#264a5e;background:#fff}
+.stageCheckGrid b{font-size:15px;line-height:1.25}
+.stageCheckGrid small{grid-column:1;color:#607887;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}
+.stageCheckGrid span::after{content:"";grid-area:1/2/3/3;width:18px;height:18px;box-sizing:border-box;border:1.5px solid #a8bec8;border-radius:6px}
+.stageCheckGrid input:checked+span{background:#e6f5ef;color:#0d5b51;border-color:#138172;box-shadow:inset 0 0 0 1px #138172}
+.stageCheckGrid input:checked+span small{color:#28675e}
+.stageCheckGrid input:checked+span::after{background:#116c66 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='m4 9 3.2 3.2L14 5.6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat;border-color:#116c66}
+.stageCheckGrid input:focus-visible+span,.catalogShortcut:focus-visible{outline:3px solid #307fca;outline-offset:2px}
+.recallSettings{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:9px;margin-top:12px}
+.recallSettings .field label{font-size:12px}
+.recallSettings select{height:46px;padding:8px 10px}
+#catalogScope{font-size:12px;color:#14675c;margin:0 0 6px}
+#catalogSearch:focus{outline:2px solid #17796e;outline-offset:1px}
+#catalogRows .restoredCatalogRowHead{flex-wrap:wrap;gap:4px 10px}
+#catalogRows .restoredCatalogRowHead b{overflow-wrap:anywhere}
+#catalogRows .catalogStage{margin-left:auto;font-size:11px;font-weight:700;color:#276458;white-space:nowrap}
+@media(min-width:640px){.stageCheckGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:355px){.stageCheckGrid span{padding:9px 8px}.stageCheckGrid small{font-size:11px}.stageHelp{font-size:11px}}
 .restoredSummary{background:#f2f9f7;padding:12px;border:1px solid #d1e6dd;color:#2a625d;border-radius:12px;margin:10px 0;font-size:13px}
 .restoredTabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
 .restoredTabs button[aria-pressed=true]{background:#126e66;color:#fff}
@@ -173,11 +197,16 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
 </head>
 <body>
 <div class="shell">
-  <div class="brand"><div><h1>シス単 SRS</h1><small>2027 words・混同克服 v3.3.1・機能復旧</small></div><small id="dateLabel"></small></div>
+  <div class="brand"><div><h1>シス単 SRS</h1><small>2,027語 · v3.4</small></div><small id="dateLabel"></small></div>
 
   <section id="home">
     <div class="card">
-      <div class="sectionTitle">今日</div>
+      <div class="todayHead">
+        <div class="sectionTitle">今日</div>
+        <button id="wordSearchOpen" type="button" class="catalogShortcut">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15.5 15.5 6 6"/></svg>単語検索
+        </button>
+      </div>
       <div class="todayGrid">
         <div class="metric"><b id="dueCount">0</b><span>復習期限</span></div>
         <div class="metric"><b id="newCount">0</b><span>新規候補</span></div>
@@ -208,20 +237,20 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
     </div>
 
     <div class="card">
-      <div class="sectionTitle">今日のRecall学習</div>
-      <div class="formGrid">
-        <div class="field"><label>対象</label><select id="scope"><option value="all">全ステージ</option><option value="s12" selected>Stage 1 + 2</option><option value="s123">Stage 1 + 2 + 3</option><option value="s34">Stage 3 + 4</option><option value="custom">自由な組み合わせ</option><option value="s1">Stage 1（1〜600）</option><option value="s2">Stage 2（601〜1200）</option><option value="s3">Stage 3（1201〜1700）</option><option value="s4">Stage 4（1701〜2027）</option></select></div>
-        <div class="field"><label>1日の新規</label><select id="dailyNew"><option>10</option><option selected>20</option><option>30</option><option>50</option></select></div>
+      <div class="todayHead">
+        <div class="sectionTitle" id="todayTitle">今日のRecall学習</div>
+        <span class="stageHelp" id="stageHelp">複数選択可</span>
       </div>
-      <div id="customStageOptions" class="restoredStages hidden">
-        <b>学習するステージ（複数選択）</b><div class="stageCheckGrid">
-          <label><input id="homeStage1" type="checkbox" value="s1"> Stage 1</label>
-          <label><input id="homeStage2" type="checkbox" value="s2"> Stage 2</label>
-          <label><input id="homeStage3" type="checkbox" value="s3"> Stage 3</label>
-          <label><input id="homeStage4" type="checkbox" value="s4"> Stage 4</label>
-        </div>
+      <div id="customStageOptions" class="stageCheckGrid" role="group" aria-labelledby="todayTitle" aria-describedby="stageHelp">
+        <label><input id="homeStage1" type="checkbox" value="s1"><span><b>Stage 1</b><small>1〜600</small></span></label>
+        <label><input id="homeStage2" type="checkbox" value="s2"><span><b>Stage 2</b><small>601〜1200</small></span></label>
+        <label><input id="homeStage3" type="checkbox" value="s3"><span><b>Stage 3</b><small>1201〜1700</small></span></label>
+        <label><input id="homeStage4" type="checkbox" value="s4"><span><b>Stage 4</b><small>1701〜2027</small></span></label>
       </div>
-      <div class="orderField"><label for="todayOrder">出題順（今日のRecall）</label><select id="todayOrder"><option value="random" selected>ランダム（おすすめ）</option><option value="sequential">番号順</option></select></div>
+      <div class="recallSettings">
+        <div class="field"><label for="todayOrder">出題順</label><select id="todayOrder"><option value="random" selected>ランダム</option><option value="sequential">番号順</option></select></div>
+        <div class="field"><label for="dailyNew">1日の新規</label><select id="dailyNew"><option value="10">10語</option><option value="20" selected>20語</option><option value="30">30語</option><option value="50">50語</option></select></div>
+      </div>
       <button id="startReview" class="primary wide" style="margin-top:11px">今日の復習を始める</button>
       <button id="mixOpen" class="secondary wide" style="margin-top:9px">混同克服 ・ 似ている単語を比較</button>
       <div class="actionGrid"><button id="weakRecall" class="secondary">苦手語Recall 30問</button><button id="quizOpen" class="secondary">4択チェック</button><button id="weakQuiz" class="secondary">苦手語4択</button></div>
@@ -249,7 +278,7 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
 
     <div class="card">
       <div class="sectionTitle">一覧で確認</div>
-      <div class="hint">2027語・フレーズを番号、英語、日本語で検索。苦手や未学習などで絞り込めます。</div>
+      <div class="hint">全ステージの単語とフレーズを検索できます。苦手語や未学習の単語にも絞り込めます。</div>
       <div class="actionGrid"><button id="wordListOpen" class="secondary">単語一覧</button><button id="phraseListOpen" class="secondary">ミニマルフレーズ一覧</button></div>
     </div>
 
@@ -265,11 +294,11 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
   <section id="catalog" class="card hidden">
     <div class="topbar"><strong id="catalogTitle">単語一覧</strong><button id="catalogHome" class="soft">ホームへ</button></div>
     <div class="restoredTabs"><button id="catalogWords" class="secondary" aria-pressed="true">単語</button><button id="catalogPhrases" class="secondary" aria-pressed="false">フレーズ</button></div>
-    <div id="catalogScope" class="hint"></div>
-    <div class="field"><label for="catalogSearch">番号・英語・日本語で検索</label><input id="catalogSearch" type="search" placeholder="例：539 / terrible / ひどい" autocomplete="off"></div>
-    <div class="formGrid" style="margin-top:9px"><div class="field"><label>学習状態</label><select id="catalogFilter"><option value="all">すべて</option><option value="weak">苦手語だけ</option><option value="due">復習期限</option><option value="new">未学習</option><option value="learning">学習中</option><option value="mastered">習得済み</option></select></div>
-      <div class="field"><label>練習する問題数</label><select id="catalogCount"><option>10</option><option selected>30</option><option>50</option><option>100</option></select></div></div>
-    <div class="restoredCatalogTools"><label><input id="catalogHide" type="checkbox"> 日本語を隠す</label><span id="catalogMatch"></span></div>
+    <div id="catalogScope"></div>
+    <div class="field"><label for="catalogSearch">番号・英語・日本語で検索</label><input id="catalogSearch" type="search" aria-describedby="catalogScope" placeholder="例：539 / terrible / ひどい" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="formGrid" style="margin-top:9px"><div class="field"><label for="catalogFilter">学習状態</label><select id="catalogFilter"><option value="all">すべて</option><option value="weak">苦手語だけ</option><option value="due">復習期限</option><option value="new">未学習</option><option value="learning">学習中</option><option value="mastered">習得済み</option></select></div>
+      <div class="field"><label for="catalogCount">練習する問題数</label><select id="catalogCount"><option>10</option><option selected>30</option><option>50</option><option>100</option></select></div></div>
+    <div class="restoredCatalogTools"><label><input id="catalogHide" type="checkbox"> 日本語を隠す</label><span id="catalogMatch" aria-live="polite"></span></div>
     <div class="restoredCatalogActions"><button id="catalogRecall" class="secondary">単語Recall</button><button id="catalogQuiz" class="secondary">単語4択</button><button id="catalogPhrasePractice" class="secondary">フレーズ練習</button></div>
     <div class="hint">検索・絞り込みに一致した単語から、指定した問題数をランダム出題します。</div>
     <div id="catalogRows" class="restoredCatalogRows"></div>
@@ -366,7 +395,7 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
   <section id="quizSetup" class="card hidden">
     <div class="sectionTitle">4択チェック</div>
     <div class="field"><label for="quizSource">出題対象</label><select id="quizSource"><option value="all">選択範囲のすべて</option><option value="weak">苦手語だけ</option></select></div>
-    <div class="formGrid"><div class="field"><label>対象</label><select id="quizScope"><option value="all">全ステージ</option><option value="s12">Stage 1 + 2</option><option value="s123">Stage 1 + 2 + 3</option><option value="s34">Stage 3 + 4</option><option value="custom">自由な組み合わせ</option><option value="s1">Stage 1</option><option value="s2">Stage 2</option><option value="s3">Stage 3</option><option value="s4">Stage 4</option></select></div><div class="field"><label>問題数</label><select id="quizCount"><option>10</option><option selected>30</option><option>50</option><option>100</option></select></div></div>
+    <div class="formGrid"><div class="field"><label>対象</label><select id="quizScope"><option value="all">全ステージ</option><option value="s12">Stage 1 + 2</option><option value="s123">Stage 1 + 2 + 3</option><option value="s34">Stage 3 + 4</option><option value="custom">今日のRecallと同じ</option><option value="s1">Stage 1</option><option value="s2">Stage 2</option><option value="s3">Stage 3</option><option value="s4">Stage 4</option></select></div><div class="field"><label>問題数</label><select id="quizCount"><option>10</option><option selected>30</option><option>50</option><option>100</option></select></div></div>
     <div class="rangeGrid" style="margin-top:10px">
       <div class="field"><label>開始番号</label><input id="quizRangeStart" type="number" min="1" max="2027" value="1"></div>
       <div class="field"><label>終了番号</label><input id="quizRangeEnd" type="number" min="1" max="2027" value="2027"></div>
@@ -430,7 +459,7 @@ html,body{background:#f3f8fa!important;color:var(--text)!important;color-scheme:
     <button id="mixRetryWrong" class="secondary wide hidden" style="margin-bottom:9px">間違えた単語だけ再テスト</button>
     <button id="mixResultBack" class="primary wide">混同克服へ戻る</button></section>
 </div>
-<div id="toast" class="toast"></div>
+<div id="toast" class="toast" role="status"></div>
 <script>
 // Restore the exact 2027 minimal phrases from the unmodified historical GitHub commit.
 // Cache separately from SRS progress. The array is mutable so late loading updates this page.
@@ -482,7 +511,10 @@ function normalizeState(s){
   if(!Array.isArray(out.meta.newToday))out.meta.newToday=[];
   if(!out.quiz||typeof out.quiz!=='object')out.quiz={};
   if(!out.phraseCards||typeof out.phraseCards!=='object')out.phraseCards={};
-  if(!Array.isArray(out.settings.customStages)||!out.settings.customStages.length)out.settings.customStages=['s1','s2'];
+  // Map the previously active preset (or saved multi-selection) to the same set of buttons.
+  const settings=out.settings;
+  settings.customStages=stageKeys(settings.scope,settings.customStages);
+  settings.scope='custom'; // Keep exported progress readable by v3.3.
   if(!out.confusions||typeof out.confusions!=='object')out.confusions={};
   if(!out.mixPractice||typeof out.mixPractice!=='object')out.mixPractice={};
   if(!out.mixAllStats||typeof out.mixAllStats!=='object')out.mixAllStats={};
@@ -495,28 +527,100 @@ function migrateLegacy(){if(state.meta.legacyChecked)return;state.meta.legacyChe
 function card(id){return state.cards[id]||{reps:0,interval:0,due:0,lapses:0,instantStreak:0,lastRating:'',lastTime:0,quizWrong:0}}
 function setCard(id,c){state.cards[id]=c;safeSave()}
 function stageOf(id){return id<=600?STAGES[0]:id<=1200?STAGES[1]:id<=1700?STAGES[2]:STAGES[3]}
-function scopeRange(v){if(v==='s1')return[1,600];if(v==='s2')return[601,1200];if(v==='s3')return[1201,1700];if(v==='s4')return[1701,2027];if(v==='s12')return[1,1200];if(v==='s123')return[1,1700];if(v==='s34')return[1201,2027];return[1,2027]}
-function selectedStageKeys(v){if(v==='custom')return new Set(state.settings.customStages||['s1','s2']);if(v==='s12')return new Set(['s1','s2']);if(v==='s123')return new Set(['s1','s2','s3']);if(v==='s34')return new Set(['s3','s4']);if(v==='all')return new Set(['s1','s2','s3','s4']);return new Set([v]);}
-function wordsInScope(v){const keys=selectedStageKeys(v);return WORDS.filter(w=>keys.has(stageOf(w.id).key));}
-function scopeLabel(v){if(v==='custom')return '自由な組み合わせ：'+[...selectedStageKeys(v)].map(k=>STAGES.find(s=>s.key===k)?.name||k).join(' + ');if(v==='all')return'全ステージ';return{ s12:'Stage 1 + 2',s123:'Stage 1 + 2 + 3',s34:'Stage 3 + 4'}[v]||(STAGES.find(s=>s.key===v)?.name||v)}
+// Older backups and the independent four-choice setup still use preset keys.
+function stageKeys(scope,custom){
+  const presets={all:STAGES.map(st=>st.key),s12:['s1','s2'],s123:['s1','s2','s3'],s34:['s3','s4']};
+  const raw=scope==='custom'?custom:presets[scope]||[scope];
+  const keys=STAGES.map(st=>st.key).filter(k=>Array.isArray(raw)&&raw.includes(k));
+  return keys.length?keys:['s1','s2'];
+}
+function selectedStages(){
+  return STAGES.filter(st=>state.settings.customStages.includes(st.key));
+}
+function wordsInScope(scope='custom'){
+  const keys=scope==='custom'?state.settings.customStages:stageKeys(scope);
+  return WORDS.filter(w=>keys.includes(stageOf(w.id).key));
+}
+function scopeLabel(){
+  const stages=selectedStages();
+  return stages.length===STAGES.length?'全ステージ':'Stage '+stages.map(st=>st.key.slice(1)).join(' + ');
+}
+function syncStageButtons(){
+  for(const input of $('customStageOptions').querySelectorAll('input')){
+    input.checked=state.settings.customStages.includes(input.value);
+  }
+}
+function setTodayStages(keys){
+  if(!keys.length){
+    syncStageButtons();
+    toast('ステージを1つ以上選んでください');
+    return;
+  }
+  state.settings.customStages=keys;
+  $('stageDetail').classList.add('hidden');
+  safeSave();
+  updateDashboard();
+}
 function isWeak(id){const c=card(id);return(c.lapses||0)>0||(c.quizWrong||0)>0||c.lastRating==='forgot'||c.lastRating==='slow'}
 function isMastered(c){return(c.interval||0)>=14&&(c.instantStreak||0)>=2&&c.lastRating==='instant'}
 function status(id){const c=card(id);if(!c.reps)return'new';return isMastered(c)?'mastered':'learning'}
 function dueNow(id){const c=card(id);return c.reps>0&&(c.due||0)<=Date.now()}
 function pct(n,total){const v=total?100*n/total:0;return (v>0&&v<10?v.toFixed(1):String(Math.round(v)))+'%'}
 function masteryStats(s,e){let m=0,l=0,n=0;for(let i=s;i<=e;i++){const st=status(i);if(st==='mastered')m++;else if(st==='learning')l++;else n++}const total=e-s+1;return{m,l,n,total,pct:pct(m,total)}}
-function weakCount(s,e){let n=0;for(let i=s;i<=e;i++){const c=card(i);if((c.lapses||0)>0||(c.quizWrong||0)>0||c.lastRating==='forgot'||c.lastRating==='slow')n++}return n}
 let detailScope=null;
-function showStageDetail(key){let s,e,name;if(key==='s12'){s=1;e=1200;name='Stage 1 + 2'}else{const st=STAGES.find(x=>x.key===key);if(!st)return;s=st.s;e=st.e;name=st.name}
- const x=masteryStats(s,e);detailScope=key;$('detailTitle').textContent=name;$('detailRange').textContent=`No.${s}〜${e}`;$('detailPct').textContent=x.pct;$('detailMastered').textContent=x.m;$('detailLearning').textContent=x.l;$('detailNew').textContent=x.n;$('detailWeak').textContent=weakCount(s,e);$('detailDue').textContent=WORDS.filter(w=>w.id>=s&&w.id<=e&&dueNow(w.id)).length;$('detailStudied').textContent=x.m+x.l;$('stageDetail').classList.remove('hidden');$('stageDetail').scrollIntoView({behavior:'smooth',block:'nearest'})}
-function updateDashboard(){rollover();const scope=$('scope').value;const ws=wordsInScope(scope);const due=ws.filter(w=>dueNow(w.id)).length;const daily=+(state.settings.dailyNew||20);const used=state.meta.newToday.length;const newAvail=Math.max(0,Math.min(daily-used,ws.filter(w=>status(w.id)==='new').length));$('dueCount').textContent=due;$('newCount').textContent=newAvail;$('masteredAll').textContent=masteryStats(1,2027).pct;
- const grid=$('stageGrid');grid.innerHTML='';for(const st of STAGES){const x=masteryStats(st.s,st.e);const d=document.createElement('div');d.className='stage';d.innerHTML=`<div class="stageHead"><b>${st.name}</b><span class="stagePct">${x.pct}</span></div><div class="stageMeta">習得 ${x.m} / ${x.total} ・ 学習中 ${x.l} ・ 未学習 ${x.n}</div><div class="bar"><i style="width:${Math.round(100*x.m/x.total)}%"></i></div>`;d.onclick=()=>showStageDetail(st.key);grid.appendChild(d)}const chosen=wordsInScope(scope),masteredChosen=chosen.filter(w=>isMastered(card(w.id))).length;$('stage12Card').querySelector('b').textContent=scopeLabel(scope);$('stage12Card').querySelector('.stageMeta').textContent=chosen.length+'語';$('stage12Pct').textContent=pct(masteredChosen,chosen.length);$('dailyNew').value=String(state.settings.dailyNew||20);if($('phraseSummary')){const ws=wordsInScope(scope),n=ws.filter(w=>phraseCard(w.id).reps>0).length,d=ws.filter(w=>phraseDueNow(w.id)).length;$('phraseSummary').textContent=`フレーズ学習済み ${n}語 ／ 復習期限 ${d}語`}$('dateLabel').textContent=new Date().toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
- if(detailScope&&!$('stageDetail').classList.contains('hidden'))showStageDetail(detailScope)}
+function showStageDetail(scope,scroll=true){
+  const ws=wordsInScope(scope);
+  const m=ws.filter(w=>status(w.id)==='mastered').length;
+  const l=ws.filter(w=>status(w.id)==='learning').length;
+  const stages=scope==='custom'?selectedStages():STAGES.filter(st=>st.key===scope);
+  detailScope=scope;
+  $('detailTitle').textContent=scope==='custom'?scopeLabel():stages[0].name;
+  $('detailRange').textContent='No.'+stages.map(st=>st.s+'〜'+st.e).join('、');
+  $('detailPct').textContent=pct(m,ws.length);
+  $('detailMastered').textContent=m;
+  $('detailLearning').textContent=l;
+  $('detailNew').textContent=ws.length-m-l;
+  $('detailWeak').textContent=ws.filter(w=>isWeak(w.id)).length;
+  $('detailDue').textContent=ws.filter(w=>dueNow(w.id)).length;
+  $('detailStudied').textContent=m+l;
+  $('stageDetail').classList.remove('hidden');
+  if(scroll)$('stageDetail').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function updateDashboard(){
+  rollover();
+  syncStageButtons();
+  const ws=wordsInScope();
+  const daily=+(state.settings.dailyNew||20),used=state.meta.newToday.length;
+  const available=ws.filter(w=>status(w.id)==='new'&&!state.meta.newToday.includes(w.id)).length;
+  $('dueCount').textContent=ws.filter(w=>dueNow(w.id)).length;
+  $('newCount').textContent=Math.max(0,Math.min(daily-used,available));
+  $('masteredAll').textContent=masteryStats(1,WORDS.length).pct;
+  const grid=$('stageGrid');
+  grid.innerHTML='';
+  for(const st of STAGES){
+    const x=masteryStats(st.s,st.e);
+    const d=document.createElement('div');
+    d.className='stage';
+    d.innerHTML=`<div class="stageHead"><b>${st.name}</b><span class="stagePct">${x.pct}</span></div><div class="stageMeta">習得 ${x.m} / ${x.total} ・ 学習中 ${x.l} ・ 未学習 ${x.n}</div><div class="bar"><i style="width:${Math.round(100*x.m/x.total)}%"></i></div>`;
+    d.onclick=()=>showStageDetail(st.key);
+    grid.appendChild(d);
+  }
+  const mastered=ws.filter(w=>isMastered(card(w.id))).length;
+  $('stage12Card').querySelector('b').textContent=scopeLabel();
+  $('stage12Card').querySelector('.stageMeta').textContent=ws.length.toLocaleString('ja-JP')+'語';
+  $('stage12Pct').textContent=pct(mastered,ws.length);
+  $('dailyNew').value=String(daily);
+  const studied=ws.filter(w=>phraseCard(w.id).reps>0).length;
+  const due=ws.filter(w=>phraseDueNow(w.id)).length;
+  $('phraseSummary').textContent=`フレーズ学習済み ${studied}語 ／ 復習期限 ${due}語`;
+  $('dateLabel').textContent=new Date().toLocaleDateString('ja-JP',{month:'numeric',day:'numeric',weekday:'short'});
+  if(detailScope&&!$('stageDetail').classList.contains('hidden'))showStageDetail(detailScope,false);
+}
 function preview(rate,c){let i=c.interval||0;if(rate==='forgot')return{interval:0,due:Date.now()+10*60000,label:'10分後'};if(rate==='slow'){i=i<1?1:Math.max(1,Math.round(i*1.5));return{interval:i,due:Date.now()+i*DAY,label:i+'日後'}}i=i<1?3:i<3?7:Math.min(180,Math.max(i+1,Math.round(i*2.2)));return{interval:i,due:Date.now()+i*DAY,label:i+'日後'}}
 function applyRating(id,rate,timeMs){const c=card(id),p=preview(rate,c);c.reps=(c.reps||0)+1;c.interval=p.interval;c.due=p.due;c.lastRating=rate;c.lastTime=Math.round(timeMs/100)/10;if(rate==='forgot'){c.lapses=(c.lapses||0)+1;c.instantStreak=0}else if(rate==='slow'){c.instantStreak=0}else{c.instantStreak=(c.instantStreak||0)+1}setCard(id,c);return c}
-function pickToday(scope,order){rollover();const ws=wordsInScope(scope);const due=ws.filter(w=>dueNow(w.id)).sort((a,b)=>(card(a.id).due||0)-(card(b.id).due||0));const daily=+(state.settings.dailyNew||20),used=state.meta.newToday.length,remaining=Math.max(0,daily-used);const allNew=ws.filter(w=>status(w.id)==='new'&&!state.meta.newToday.includes(w.id));const fresh=(order==='random'?shuffle(allNew):allNew.sort((a,b)=>a.id-b.id)).slice(0,remaining);for(const w of fresh)state.meta.newToday.push(w.id);safeSave();const all=due.concat(fresh);return order==='random'?shuffle(all):all.sort((a,b)=>a.id-b.id)}
+function pickToday(order){rollover();const ws=wordsInScope();const due=ws.filter(w=>dueNow(w.id)).sort((a,b)=>(card(a.id).due||0)-(card(b.id).due||0));const daily=+(state.settings.dailyNew||20),used=state.meta.newToday.length,remaining=Math.max(0,daily-used);const allNew=ws.filter(w=>status(w.id)==='new'&&!state.meta.newToday.includes(w.id));const fresh=(order==='random'?shuffle(allNew):allNew.sort((a,b)=>a.id-b.id)).slice(0,remaining);for(const w of fresh)state.meta.newToday.push(w.id);safeSave();const all=due.concat(fresh);return order==='random'?shuffle(all):all.sort((a,b)=>a.id-b.id)}
 function weakScore(w){const c=card(w.id);return(c.lapses||0)*20+(c.quizWrong||0)*8+(c.lastRating==='forgot'?20:c.lastRating==='slow'?8:0)+(c.reps?0:4)-Math.min(c.interval||0,20)}
-function pickWeak(scope,n=30){return wordsInScope(scope).filter(w=>isWeak(w.id)).sort((a,b)=>weakScore(b)-weakScore(a)||a.id-b.id).slice(0,n)}
+function pickWeak(n=30){return wordsInScope().filter(w=>isWeak(w.id)).sort((a,b)=>weakScore(b)-weakScore(a)||a.id-b.id).slice(0,n)}
 function showSection(id){for(const x of ['home','recall','recallResult','quizSetup','quiz','quizResult','mix','mixDrill','mixResult','catalog','phraseSetup','phraseStudy','phraseResult'])$(x).classList.add('hidden');$(id).classList.remove('hidden');window.scrollTo(0,0)}
 function startRecall(queue,mode){if(!queue.length){toast(mode==='today'?'今日この範囲で出題するカードはありません':'対象になる単語がありません');return}recallQueue=queue.map(w=>({id:w.id,requeued:false}));recallPos=0;waitingConfusion=false;recallStats={forgot:0,slow:0,instant:0,times:[],forgotIds:[],relearnOK:0,relearnFail:0,deferred:0};recallMode=mode;showSection('recall');renderRecall()}
 function renderRecall(){if(recallPos>=recallQueue.length){finishRecall();return}recallShown=false;waitingConfusion=false;$('confusionPrompt').classList.add('hidden');const item=recallQueue[recallPos],w=WORDS[item.id-1];$('recallIndex').textContent=`${recallPos+1} / ${recallQueue.length}`;$('recallBar').style.width=(recallPos/recallQueue.length*100)+'%';$('recallNo').textContent='No.'+w.id;$('recallWord').textContent=w.en;$('recallStage').textContent=stageOf(w.id).name;$('timerLabel').textContent=item.requeued?'10問以上あけた覚え直し確認（習得度には加算しません）':'考えてから「答えを見る」';$('showAnswer').classList.remove('hidden');$('answerPanel').classList.add('hidden');$('recallPhraseFold').open=false;$('recallPhraseJa').classList.add('hidden');$('recallPhraseToggle').textContent='フレーズの訳を見る';document.querySelectorAll('.rateBtn').forEach(b=>b.disabled=false);recallStart=performance.now()}
@@ -618,11 +722,22 @@ $('stopRecall').onclick=()=>finishRecall();$('homeFromRecall').onclick=()=>{show
 function orderMode(selectId){return $(selectId).value==='sequential'?'sequential':'random'}
 function selectQueue(source,n,order){return(order==='random'?shuffle(source):[...source].sort((a,b)=>a.id-b.id)).slice(0,n)}
 function saveSetting(k,v){state.settings[k]=v;safeSave()}
-$('dailyNew').onchange=e=>{saveSetting('dailyNew',+e.target.value);updateDashboard()};$('scope').onchange=e=>{saveSetting('scope',e.target.value);updateDashboard()};
+$('dailyNew').onchange=e=>{saveSetting('dailyNew',+e.target.value);updateDashboard()};
 for(const [id,key] of [['todayOrder','todayOrder'],['freeOrder','freeOrder'],['quizOrder','quizOrder']])$(id).onchange=e=>saveSetting(key,e.target.value);
-$('stage12Card').onclick=()=>showStageDetail('s12');$('detailUseScope').onclick=()=>{if(!detailScope)return;$('scope').value=detailScope;saveSetting('scope',detailScope);$('stageDetail').classList.add('hidden');updateDashboard();toast('今日の対象を変更しました')};$('detailClose').onclick=()=>{$('stageDetail').classList.add('hidden')};
-$('startReview').onclick=()=>startRecall(pickToday($('scope').value,orderMode('todayOrder')),'today');$('weakRecall').onclick=()=>startRecall(selectQueue(pickWeak($('scope').value,30),30,orderMode('todayOrder')),'weak');
-$('freeRecall').onclick=()=>{let s=clamp(+$('rangeStart').value||1,1,2027),e=clamp(+$('rangeEnd').value||2027,1,2027);if(s>e)[s,e]=[e,s];$('rangeStart').value=s;$('rangeEnd').value=e;const n=+$('practiceCount').value||30;startRecall(selectQueue(wordsInScope($('scope').value).filter(w=>w.id>=s&&w.id<=e),n,orderMode('freeOrder')),'free')};
+$('customStageOptions').onchange=()=>{
+  const checked=$('customStageOptions').querySelectorAll('input:checked');
+  setTodayStages(Array.from(checked,input=>input.value));
+};
+$('stage12Card').onclick=()=>showStageDetail('custom');
+$('detailUseScope').onclick=()=>{
+  if(!detailScope)return;
+  setTodayStages(stageKeys(detailScope,state.settings.customStages));
+  toast('今日の対象を変更しました');
+};
+$('detailClose').onclick=()=>$('stageDetail').classList.add('hidden');
+$('startReview').onclick=()=>startRecall(pickToday(orderMode('todayOrder')),'today');
+$('weakRecall').onclick=()=>startRecall(selectQueue(pickWeak(30),30,orderMode('todayOrder')),'weak');
+$('freeRecall').onclick=()=>{let s=clamp(+$('rangeStart').value||1,1,2027),e=clamp(+$('rangeEnd').value||2027,1,2027);if(s>e)[s,e]=[e,s];$('rangeStart').value=s;$('rangeEnd').value=e;const n=+$('practiceCount').value||30;startRecall(selectQueue(wordsInScope().filter(w=>w.id>=s&&w.id<=e),n,orderMode('freeOrder')),'free')};
 $('quizOpen').onclick=()=>{$('quizSource').value='all';showSection('quizSetup')};$('weakQuiz').onclick=()=>{$('quizSource').value='weak';showSection('quizSetup')};$('quizCancel').onclick=()=>showSection('home');
 function distractors(w){const near=WORDS.filter(x=>x.id!==w.id&&x.ja!==w.ja&&Math.abs(x.id-w.id)<=120),all=WORDS.filter(x=>x.id!==w.id&&x.ja!==w.ja),out=[],seen=new Set([w.ja]);for(const x of shuffle(near).concat(shuffle(all))){if(!seen.has(x.ja)){seen.add(x.ja);out.push(x.ja);if(out.length===3)break}}return out}
 $('startQuiz').onclick=()=>{let lo=clamp(+$('quizRangeStart').value||1,1,2027),hi=clamp(+$('quizRangeEnd').value||2027,1,2027);if(lo>hi)[lo,hi]=[hi,lo];const src=wordsInScope($('quizScope').value).filter(w=>w.id>=lo&&w.id<=hi&&($('quizSource').value!=='weak'||isWeak(w.id)));startQuizWith(src,+$('quizCount').value||30,orderMode('quizOrder'))};
@@ -728,18 +843,15 @@ $('mixDrillAnswerBtn').onclick=()=>{mixDrillShown=true;$('mixDrillAnswer').textC
 $('mixDrillGood').onclick=()=>markMixDrill(true);$('mixDrillMiss').onclick=()=>markMixDrill(false);
 $('mixDrillQuit').onclick=()=>{showSection('mix');renderMixList()};$('mixResultBack').onclick=()=>{showSection('mix');renderMixList()};
 // Backup/import must preserve old SRS card structure as well as new optional confusion data.
-$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:'3.3',exportedAt:new Date().toISOString(),state,phrases:PHRASES.length===2027?PHRASES:undefined},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='systan2027_progress_v3_3.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
-$('importBtn').onclick=()=>$('importInput').click();$('importInput').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),s=j.state||j;if(!s.cards||typeof s.cards!=='object')throw Error('invalid');if(!confirm('読み込む進捗で現在の学習履歴を置き換えます。続けますか？')){e.target.value='';return}state=normalizeState(s);if(Array.isArray(j.phrases)&&j.phrases.length===2027&&j.phrases[0]?.[0]==='follow her advice'){PHRASES.splice(0,PHRASES.length,...j.phrases);try{localStorage.setItem('systan2027_original_phrases_cache_v1',JSON.stringify(j.phrases))}catch(err){}}safeSave();$('scope').value=state.settings.scope||'s12';for(const [id,k]of [['todayOrder','todayOrder'],['freeOrder','freeOrder'],['quizOrder','quizOrder']])$(id).value=state.settings[k]||'random';updateDashboard();toast('進捗を読み込みました')}catch(err){toast('進捗ファイルを読み込めませんでした')}e.target.value=''};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify({version:'3.4',exportedAt:new Date().toISOString(),state,phrases:PHRASES.length===2027?PHRASES:undefined},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='systan2027_progress_v3_4.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)};
+$('importBtn').onclick=()=>$('importInput').click();$('importInput').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text()),s=j.state||j;if(!s.cards||typeof s.cards!=='object')throw Error('invalid');if(!confirm('読み込む進捗で現在の学習履歴を置き換えます。続けますか？')){e.target.value='';return}state=normalizeState(s);if(Array.isArray(j.phrases)&&j.phrases.length===2027&&j.phrases[0]?.[0]==='follow her advice'){PHRASES.splice(0,PHRASES.length,...j.phrases);try{localStorage.setItem('systan2027_original_phrases_cache_v1',JSON.stringify(j.phrases))}catch(err){}}safeSave();$('stageDetail').classList.add('hidden');for(const [id,k]of [['todayOrder','todayOrder'],['freeOrder','freeOrder'],['quizOrder','quizOrder']])$(id).value=state.settings[k]||'random';updateDashboard();toast('進捗を読み込みました')}catch(err){toast('進捗ファイルを読み込めませんでした')}e.target.value=''};
 $('resetBtn').onclick=()=>{if(confirm('SRS・混同ペアを含む学習履歴をすべてリセットしますか？')){state=normalizeState({cards:{},phraseCards:{},settings:{...state.settings},meta:{day:todayKey(),newToday:[],legacyChecked:true},quiz:{},confusions:{},mixPractice:{},mixAllStats:{}});safeSave();updateDashboard();toast('学習履歴をリセットしました')}};
-// Initial state restoration — retains exact same KEY as versions 1/2.
-safeLoad();$('scope').value=state.settings.scope||'s12';for(const [id,key]of [['todayOrder','todayOrder'],['freeOrder','freeOrder'],['quizOrder','quizOrder']])$(id).value=state.settings[key]||'random';updateDashboard();
+// Keep the same storage key, including when reading older progress files.
+safeLoad();
+for(const key of ['todayOrder','freeOrder','quizOrder'])$(key).value=state.settings[key]||'random';
 
 // v3.3 restored lesson tools, preserving v3.2 SRS and mixed-pair training.
 $('recallPhraseToggle').onclick=()=>{const hidden=$('recallPhraseJa').classList.toggle('hidden');$('recallPhraseToggle').textContent=hidden?'フレーズの訳を見る':'訳を閉じる'};
-function syncCustomStages(){const custom=$('scope').value==='custom';$('customStageOptions').classList.toggle('hidden',!custom);const selected=new Set(state.settings.customStages||['s1','s2']);for(const st of STAGES)$('homeStage'+st.key.slice(1)).checked=selected.has(st.key)}
-const previousScopeChanged=$('scope').onchange;
-$('scope').onchange=e=>{if(previousScopeChanged)previousScopeChanged(e);syncCustomStages()};
-for(const st of STAGES)$('homeStage'+st.key.slice(1)).onchange=()=>{const keys=STAGES.filter(x=>$('homeStage'+x.key.slice(1)).checked).map(x=>x.key);if(!keys.length){$('homeStage'+st.key.slice(1)).checked=true;toast('少なくとも1ステージ選んでください');return}state.settings.customStages=keys;state.settings.scope='custom';$('scope').value='custom';safeSave();updateDashboard()};
 function phraseCard(id){return state.phraseCards[id]||{reps:0,interval:0,due:0,lapses:0,instantStreak:0,lastRating:''}}
 function phraseDueNow(id){const c=state.phraseCards[id];return!!c&&c.reps>0&&(c.due||0)<=Date.now()}
 let phraseQueue=[],phrasePos=0,phraseStartTime=0,phraseElapsed=0,phraseShown=false,phraseStats={forgot:0,slow:0,instant:0},phraseMode='';
@@ -749,37 +861,77 @@ $('phraseReveal').onclick=()=>{if(phraseShown)return;phraseShown=true;phraseElap
 document.querySelectorAll('[data-phrase-rate]').forEach(b=>b.onclick=()=>{if(!phraseShown)return;const rate=b.dataset.phraseRate,id=phraseQueue[phrasePos].id,c=phraseCard(id),next=preview(rate,c);c.reps=(c.reps||0)+1;c.interval=next.interval;c.due=next.due;c.lastRating=rate;c.lastTime=Math.round(phraseElapsed/100)/10;if(rate==='forgot'){c.lapses=(c.lapses||0)+1;c.instantStreak=0}else if(rate==='slow'){c.instantStreak=0}else c.instantStreak=(c.instantStreak||0)+1;state.phraseCards[id]=c;safeSave();phraseStats[rate]++;phrasePos++;renderPhrase()});
 function finishPhrase(){const total=phraseStats.forgot+phraseStats.slow+phraseStats.instant;$('phrasePct').textContent=pct(phraseStats.instant,total);$('phraseResultSub').textContent=`${total}問の即答率`;$('pForgot').textContent=phraseStats.forgot;$('pSlow').textContent=phraseStats.slow;$('pInstant').textContent=phraseStats.instant;showSection('phraseResult');updateDashboard()}
 $('phraseStop').onclick=finishPhrase;$('phraseHome').onclick=()=>{showSection('home');updateDashboard()};
-$('phraseToday').onclick=()=>{const ws=wordsInScope($('scope').value),due=ws.filter(w=>phraseDueNow(w.id)).sort((a,b)=>phraseCard(a.id).due-phraseCard(b.id).due),fresh=ws.filter(w=>!phraseCard(w.id).reps).sort((a,b)=>a.id-b.id).slice(0,20);startPhraseSession([...due,...fresh].map(w=>w.id),'today')};
-$('phraseOpen').onclick=()=>{const [lo,hi]=scopeRange($('scope').value);$('phraseScopeLabel').textContent=scopeLabel($('scope').value);$('phraseStart').value=lo;$('phraseEnd').value=hi;$('phraseOrder').value=state.settings.phraseOrder||'sequential';showSection('phraseSetup')};
+$('phraseToday').onclick=()=>{const ws=wordsInScope(),due=ws.filter(w=>phraseDueNow(w.id)).sort((a,b)=>phraseCard(a.id).due-phraseCard(b.id).due),fresh=ws.filter(w=>!phraseCard(w.id).reps).sort((a,b)=>a.id-b.id).slice(0,20);startPhraseSession([...due,...fresh].map(w=>w.id),'today')};
+$('phraseOpen').onclick=()=>{const stages=selectedStages(),lo=stages[0].s,hi=stages[stages.length-1].e;$('phraseScopeLabel').textContent=scopeLabel();$('phraseStart').value=lo;$('phraseEnd').value=hi;$('phraseOrder').value=state.settings.phraseOrder||'sequential';showSection('phraseSetup')};
 $('phraseCancel').onclick=()=>showSection('home');
-$('startPhrase').onclick=()=>{let lo=clamp(+$('phraseStart').value||1,1,2027),hi=clamp(+$('phraseEnd').value||2027,1,2027);if(lo>hi)[lo,hi]=[hi,lo];const order=$('phraseOrder').value;state.settings.phraseOrder=order;safeSave();const ws=wordsInScope($('scope').value).filter(w=>w.id>=lo&&w.id<=hi),ids=selectQueue(ws,+$('phraseCount').value||20,order).map(w=>w.id);startPhraseSession(ids,'free')};
+$('startPhrase').onclick=()=>{let lo=clamp(+$('phraseStart').value||1,1,2027),hi=clamp(+$('phraseEnd').value||2027,1,2027);if(lo>hi)[lo,hi]=[hi,lo];const order=$('phraseOrder').value;state.settings.phraseOrder=order;safeSave();const ws=wordsInScope().filter(w=>w.id>=lo&&w.id<=hi),ids=selectQueue(ws,+$('phraseCount').value||20,order).map(w=>w.id);startPhraseSession(ids,'free')};
+const CATALOG_STATUS={new:'未学習',learning:'学習中',mastered:'習得済み'};
 let catalogType='words',catalogPageIndex=0,catalogFound=[];
 function openCatalog(type){catalogType=type;catalogPageIndex=0;$('catalogSearch').value='';$('catalogFilter').value='all';showSection('catalog');renderCatalog()}
 function phraseStatus(id){const c=phraseCard(id);if(!c.reps)return'new';return isMastered(c)?'mastered':'learning'}
-function catalogMatches(){const q=$('catalogSearch').value.trim().toLocaleLowerCase(),filter=$('catalogFilter').value;return wordsInScope($('scope').value).filter(w=>{const p=PHRASES[w.id-1]||['',''];if(filter==='weak'&&!isWeak(w.id))return false;if(filter==='due'&&!(catalogType==='phrases'?phraseDueNow(w.id):dueNow(w.id)))return false;if(['new','learning','mastered'].includes(filter)&&(catalogType==='phrases'?phraseStatus(w.id):status(w.id))!==filter)return false;return !q||String(w.id).includes(q)||[w.en,w.ja,p[0],p[1]].some(v=>v.toLocaleLowerCase().includes(q))})}
-function renderCatalog(){catalogFound=catalogMatches();const pages=Math.max(1,Math.ceil(catalogFound.length/50));catalogPageIndex=clamp(catalogPageIndex,0,pages-1);$('catalogTitle').textContent=catalogType==='words'?'単語一覧':'ミニマルフレーズ一覧';$('catalogScope').textContent=scopeLabel($('scope').value);$('catalogWords').setAttribute('aria-pressed',String(catalogType==='words'));$('catalogPhrases').setAttribute('aria-pressed',String(catalogType==='phrases'));$('catalogMatch').textContent=catalogFound.length+'件';$('catalogPage').textContent=(catalogPageIndex+1)+' / '+pages;$('catalogPrev').disabled=catalogPageIndex===0;$('catalogNext').disabled=catalogPageIndex>=pages-1;for(const id of ['catalogRecall','catalogQuiz','catalogPhrasePractice'])$(id).disabled=!catalogFound.length;
- const hide=$('catalogHide').checked,box=$('catalogRows');box.innerHTML='';for(const w of catalogFound.slice(catalogPageIndex*50,(catalogPageIndex+1)*50)){const d=document.createElement('div');d.className='restoredCatalogRow';const p=PHRASES[w.id-1]||['',''];let rows=`<div class="restoredCatalogRowHead"><small>No.${w.id}</small><b>${esc(w.en)}</b><small>${esc(status(w.id))}</small></div>`;
- if(catalogType==='words'){rows+=`<div class="restoredCatalogTranslation">${hide?'••••••':esc(w.ja)}</div>`}else{rows+=`<div class="restoredCatalogRowPhrase">${esc(p[0])}</div><div class="restoredCatalogTranslation">${hide?'••••••':esc(p[1])}</div>`}d.innerHTML=rows;box.appendChild(d)}
- if(!catalogFound.length)box.innerHTML='<div class="hint">該当する単語がありません。</div>'}
+// The catalog and its practice buttons use all entries, independent of today's study choices.
+function catalogMatches(){
+  const q=$('catalogSearch').value.trim().normalize('NFKC').toLowerCase().replace(/^no\.?\s*(?=\d+$)/,'');
+  const filter=$('catalogFilter').value;
+  const phrases=catalogType==='phrases';
+  const matches=WORDS.filter(w=>{
+    if(filter==='weak'&&!isWeak(w.id))return false;
+    if(filter==='due'&&!(phrases?phraseDueNow(w.id):dueNow(w.id)))return false;
+    if(['new','learning','mastered'].includes(filter)&&(phrases?phraseStatus(w.id):status(w.id))!==filter)return false;
+    if(!q||String(w.id).includes(q))return true;
+    const p=PHRASES[w.id-1]||[];
+    return [w.en,w.ja,p[0],p[1]].some(v=>typeof v==='string'&&v.normalize('NFKC').toLowerCase().includes(q));
+  });
+  // Surface an exact word or number first, retaining partial matches underneath.
+  if(q){
+    const exact=matches.findIndex(w=>String(w.id)===q||w.en.toLowerCase()===q);
+    if(exact>0)matches.unshift(matches.splice(exact,1)[0]);
+  }
+  return matches;
+}
+function renderCatalog(){
+  catalogFound=catalogMatches();
+  const pages=Math.max(1,Math.ceil(catalogFound.length/50));
+  catalogPageIndex=clamp(catalogPageIndex,0,pages-1);
+  const phrases=catalogType==='phrases';
+  $('catalogTitle').textContent=phrases?'ミニマルフレーズ一覧':'単語一覧';
+  $('catalogScope').textContent='全ステージ（'+WORDS.length.toLocaleString('ja-JP')+'語）';
+  $('catalogWords').setAttribute('aria-pressed',String(!phrases));
+  $('catalogPhrases').setAttribute('aria-pressed',String(phrases));
+  $('catalogMatch').textContent=catalogFound.length+'件';
+  $('catalogPage').textContent=(catalogPageIndex+1)+' / '+pages;
+  $('catalogPrev').disabled=catalogPageIndex===0;
+  $('catalogNext').disabled=catalogPageIndex>=pages-1;
+  for(const id of ['catalogRecall','catalogQuiz','catalogPhrasePractice'])$(id).disabled=!catalogFound.length;
+  const hide=$('catalogHide').checked,box=$('catalogRows');
+  box.innerHTML='';
+  for(const w of catalogFound.slice(catalogPageIndex*50,(catalogPageIndex+1)*50)){
+    const d=document.createElement('div');
+    d.className='restoredCatalogRow';
+    const p=PHRASES[w.id-1]||['',''];
+    const statusText=CATALOG_STATUS[phrases?phraseStatus(w.id):status(w.id)];
+    const meaning=phrases?p[1]:w.ja;
+    d.innerHTML=`<div class="restoredCatalogRowHead">
+      <small>No.${w.id}</small><b>${esc(w.en)}</b><small>${statusText}</small>
+      <small class="catalogStage">${stageOf(w.id).name}</small>
+    </div>
+    ${phrases?'<div class="restoredCatalogRowPhrase">'+esc(p[0])+'</div>':''}
+    <div class="restoredCatalogTranslation">${hide?'••••••':esc(meaning)}</div>`;
+    box.appendChild(d);
+  }
+  if(!catalogFound.length)box.innerHTML='<div class="hint">該当する単語がありません。</div>';
+}
 function catalogPracticeWords(){return shuffle(catalogFound).slice(0,+$('catalogCount').value||30)}
+$('wordSearchOpen').onclick=()=>{openCatalog('words');$('catalogSearch').focus()};
 $('wordListOpen').onclick=()=>openCatalog('words');$('phraseListOpen').onclick=()=>openCatalog('phrases');$('catalogHome').onclick=()=>{showSection('home');updateDashboard()};
 $('catalogWords').onclick=()=>{catalogType='words';catalogPageIndex=0;renderCatalog()};$('catalogPhrases').onclick=()=>{catalogType='phrases';catalogPageIndex=0;renderCatalog()};
 $('catalogSearch').oninput=()=>{catalogPageIndex=0;renderCatalog()};$('catalogFilter').onchange=()=>{catalogPageIndex=0;renderCatalog()};$('catalogHide').onchange=renderCatalog;$('catalogPrev').onclick=()=>{catalogPageIndex--;renderCatalog()};$('catalogNext').onclick=()=>{catalogPageIndex++;renderCatalog()};
 $('catalogRecall').onclick=()=>startRecall(catalogPracticeWords(),'free');$('catalogQuiz').onclick=()=>{const q=catalogPracticeWords();startQuizWith(q,q.length,'random')};$('catalogPhrasePractice').onclick=()=>startPhraseSession(catalogPracticeWords().map(w=>w.id),'free');
-// Restore phraseCards on import even from v2; normalizer already retains unknown legacy fields.
-const v33ImportInput=$('importInput').onchange;
-$('importInput').onchange=async e=>{await v33ImportInput(e);syncCustomStages()};
 // Clear BOTH word and phrase SRS after explicit two-way destructive confirmation only.
 const v33Reset=$('resetBtn').onclick;
 $('resetBtn').onclick=()=>{if(!confirm('単語・フレーズ・混同登録などすべての学習履歴をリセットしますか？'))return;state=normalizeState({cards:{},phraseCards:{},settings:{...state.settings},meta:{day:todayKey(),newToday:[],legacyChecked:true},quiz:{},confusions:{},mixPractice:{},mixAllStats:{}});safeSave();updateDashboard();toast('すべての学習履歴をリセットしました')};
-// Keep the combined card aligned with the actual stage combination.
-function showSelectedStageDetail(){const key=$('scope').value;if(['s1','s2','s3','s4','s12'].includes(key)){showStageDetail(key);return}
- const ws=wordsInScope(key),m=ws.filter(w=>isMastered(card(w.id))).length,l=ws.filter(w=>status(w.id)==='learning').length,n=ws.length-m-l;
- detailScope=key;$('detailTitle').textContent=scopeLabel(key);$('detailRange').textContent=ws.length+'語';$('detailPct').textContent=pct(m,ws.length);$('detailMastered').textContent=m;$('detailLearning').textContent=l;$('detailNew').textContent=n;$('detailWeak').textContent=ws.filter(w=>isWeak(w.id)).length;$('detailDue').textContent=ws.filter(w=>dueNow(w.id)).length;$('detailStudied').textContent=m+l;$('stageDetail').classList.remove('hidden');$('stageDetail').scrollIntoView({behavior:'smooth',block:'nearest'})}
-$('stage12Card').onclick=showSelectedStageDetail;
-// Existing on-change handlers re-render the dashboard; sync options after initial load.
-syncCustomStages();updateDashboard();
-window.addEventListener('systanPhrasesReady',()=>{updateDashboard();toast('旧版のミニマルフレーズ2027語を復旧しました')});
+updateDashboard();
+window.addEventListener('systanPhrasesReady',()=>{updateDashboard();if(!$('catalog').classList.contains('hidden'))renderCatalog()});
 window.addEventListener('systanPhrasesFailed',()=>{$('phraseSummary').textContent='フレーズデータを取得できません。インターネット接続を確認し、もう一度開いてください。'});
 if(PHRASES.length!==2027)$('phraseSummary').textContent='旧版の2027フレーズを取得中…（初回は通信が必要）';
 
